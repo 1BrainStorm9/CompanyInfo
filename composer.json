@@ -1,0 +1,19 @@
+{
+    "name": "company-info/company-info",
+    "description": "Find companies by INN using Checko",
+    "type": "project",
+    "require": {
+        "php": "^8.6"
+    },
+    "autoload": {
+        "psr-4": {
+            "CompanyInfo\\CompanyInfo\\": "src/"
+        }
+    },
+    "authors": [
+        {
+            "name": "Kirill Nikolaenko",
+            "email": "nikolaenko031@gmail.com"
+        }
+    ]
+}
