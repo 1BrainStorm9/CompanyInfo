@@ -1,3 +1,32 @@
+# Composer dependencies
 /vendor/
+/auth.json
+
+# Local environment files
 /.env
-/.env.local
+/.env.*
+!/.env.example
+!/.env.dist
+!/.env.*.example
+
+# PHPUnit cache and coverage reports
+/.phpunit.result.cache
+/.phpunit.cache/
+/coverage/
+
+# Local runtime files
+/*.log
+/var/cache/
+/var/log/
+/var/**/*.sqlite
+/var/**/*.sqlite3
+/var/**/*.sqlite-*
+/var/**/*.sqlite3-*
+
+# Local IDE settings and OS files
+/.idea/
+/.vs/
+/.vscode/*.local.json
+.DS_Store
+Thumbs.db
+Desktop.ini

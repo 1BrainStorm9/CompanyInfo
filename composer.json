@@ -7,7 +7,7 @@
     },
     "autoload": {
         "psr-4": {
-            "CompanyInfo\\CompanyInfo\\": "src/"
+            "CompanyInfo\\": "src/"
         }
     },
     "authors": [
@@ -15,5 +15,8 @@
             "name": "Kirill Nikolaenko",
             "email": "nikolaenko031@gmail.com"
         }
-    ]
+    ],
+    "require-dev": {
+        "phpunit/phpunit": "*"
+    }
 }
