@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CompanyInfo\tests\Unit\Domain;
+namespace Unit\Domain;
 
 use CompanyInfo\Domain\Inn;
 use InvalidArgumentException;
@@ -23,7 +23,7 @@ final class InnTest extends TestCase
     public function testRejectsInnWithInvalidCheckDigit(string $value): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessageIsOrContains('Неверная контрольная сумма');
+        $this->expectExceptionMessageIsOrContains('Invalid INN checksum');
 
         new Inn($value);
     }
@@ -32,11 +32,14 @@ final class InnTest extends TestCase
     public function testRejectsInnWithInvalidFormat(string $value): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessageIsOrContains('Неверный формат ИНН');
+        $this->expectExceptionMessageIsOrContains('Invalid INN format');
 
         new Inn($value);
     }
 
+    /**
+     * @return array<string, array{string}>
+     */
     public static function validInnCases(): array
     {
         return [
@@ -47,6 +50,9 @@ final class InnTest extends TestCase
         ];
     }
 
+    /**
+     * @return array<string, array{string}>
+     */
     public static function invalidCheckDigitInnCases(): array
     {
         return [
@@ -56,6 +62,9 @@ final class InnTest extends TestCase
         ];
     }
 
+    /**
+     * @return array<string, array{string}>
+     */
     public static function invalidFormatInnCases(): array
     {
         return [

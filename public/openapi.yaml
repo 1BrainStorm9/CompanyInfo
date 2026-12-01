@@ -1,0 +1,228 @@
+openapi: 3.0.3
+info:
+  title: CompanyInfo API
+  version: 1.0.0
+  description: |
+    Данные об организациях и ИП по ИНН или ОГРН (из Checko).
+
+    Как получить доступ:
+    1. `POST /auth/register` — зарегистрироваться.
+    2. `POST /auth/login` — получить токен.
+    3. Нажать **Authorize** и вставить токен (без слова Bearer).
+servers:
+  - url: /
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Auth
+  - name: Companies
+
+paths:
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Регистрация
+      security: []
+      requestBody:
+        $ref: '#/components/requestBodies/Credentials'
+      responses:
+        '201':
+          description: Пользователь создан
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: integer, example: 1 }
+                  email: { type: string, example: 'user@example.com' }
+        '400':
+          description: Неверный email, пароль короче 8 символов или некорректный JSON
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: 'Password must be at least 8 characters' }
+        '409':
+          description: Email уже зарегистрирован
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: 'Email is already registered' }
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Логин — выдаёт токен
+      security: []
+      requestBody:
+        $ref: '#/components/requestBodies/Credentials'
+      responses:
+        '200':
+          description: Токен выдан
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string, example: '3f9c…64 hex-символа' }
+                  tokenType: { type: string, example: 'Bearer' }
+                  expiresAt: { type: string, format: date-time, example: '2026-12-01T12:00:00+00:00' }
+        '400':
+          description: Нет email или password
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Неверный email или пароль
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: 'Invalid credentials' }
+
+  /companies/{id}:
+    get:
+      tags: [Companies]
+      summary: Организация или ИП
+      description: 10 или 12 цифр — ИНН, 13 или 15 — ОГРН / ОГРНИП.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Company'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '502': { $ref: '#/components/responses/ProviderUnavailable' }
+
+  /finances/{id}:
+    get:
+      tags: [Companies]
+      summary: Бухгалтерская отчётность организации
+      description: Отчётность по годам. Ключи `statements` — год, внутри — код строки РСБУ → сумма в рублях.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Finances'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '502': { $ref: '#/components/responses/ProviderUnavailable' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+
+  requestBodies:
+    Credentials:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [email, password]
+            properties:
+              email: { type: string, format: email, example: 'user@example.com' }
+              password: { type: string, minLength: 8, example: 'secret123' }
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      description: ИНН (10/12 цифр) или ОГРН/ОГРНИП (13/15 цифр)
+      schema:
+        type: string
+        pattern: '^(\d{10}|\d{12}|\d{13}|\d{15})$'
+      examples:
+        inn:
+          value: '7707049388'
+        ogrn:
+          value: '1027700198767'
+
+  schemas:
+    Company:
+      type: object
+      properties:
+        name: { type: string, example: 'ПУБЛИЧНОЕ АКЦИОНЕРНОЕ ОБЩЕСТВО "РОСТЕЛЕКОМ"' }
+        inn: { type: string, example: '7707049388' }
+        ogrn: { type: string, example: '1027700198767' }
+        status: { type: string, example: 'Действует' }
+        legalAddress: { type: string, nullable: true, example: 'г. Санкт-Петербург, Синопская набережная, д. 14' }
+
+    FinancesCompany:
+      type: object
+      properties:
+        inn: { type: string, example: '7707049388' }
+        ogrn: { type: string, example: '1027700198767' }
+        fullName: { type: string, example: 'ПУБЛИЧНОЕ АКЦИОНЕРНОЕ ОБЩЕСТВО "РОСТЕЛЕКОМ"' }
+        status: { type: string, example: 'Действует' }
+        legalAddress: { type: string, nullable: true }
+
+    Finances:
+      type: object
+      properties:
+        company:
+          $ref: '#/components/schemas/FinancesCompany'
+        statements:
+          type: object
+          description: год → { код строки → сумма, руб. }
+          additionalProperties:
+            type: object
+            additionalProperties:
+              type: integer
+              format: int64
+          example:
+            '2021': { '2110': 350588729000, '2400': 17630466000 }
+        bo.nalog.ru:
+          type: object
+          nullable: true
+          properties:
+            id: { type: integer, example: 7136551 }
+            reportUrls:
+              type: object
+              description: год → ссылка на PDF с подписью ФНС
+              additionalProperties: { type: string }
+              example:
+                '2021': 'https://bo.nalog.gov.ru/download/bfo/pdf/40962744'
+
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+
+  responses:
+    BadRequest:
+      description: Неверный ИНН или ОГРН
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: 'Invalid INN or OGRN' }
+    Unauthorized:
+      description: Нет токена, он неверный или истёк
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: 'Unauthorized' }
+    NotFound:
+      description: Не найдено
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: 'Company not found' }
+    ProviderUnavailable:
+      description: Checko недоступен или вернул ошибку
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: 'Company data provider is unavailable' }

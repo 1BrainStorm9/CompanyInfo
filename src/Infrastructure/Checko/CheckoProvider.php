@@ -5,24 +5,41 @@ declare(strict_types=1);
 namespace CompanyInfo\Infrastructure\Checko;
 
 use CompanyInfo\Application\CompanyProviderInterface;
-use CompanyInfo\Domain\Inn;
-use \CompanyInfo\Application\CompanyDto;
+use CompanyInfo\Application\Dto\CompanyDto;
+use CompanyInfo\Application\Dto\FinancesDto;
+use CompanyInfo\Domain\CompanyIdentifierInterface;
 
-final class CheckoProvider implements CompanyProviderInterface {
+final readonly class CheckoProvider implements CompanyProviderInterface
+{
+    public function __construct(
+        private CheckoClient $client,
+        private CheckoMapper $mapper = new CheckoMapper(),
+    ) {}
 
-    public function findByInn(Inn $inn): ?CompanyDto {
-        
-        if ($inn->inn !== '7707083893') {
+    public function findCompanyByIdentifier(CompanyIdentifierInterface $identifier): ?CompanyDto
+    {
+        $endpoint = $identifier->isIndividual() ? '/entrepreneur' : '/company';
+
+        $json = $this->client->get($endpoint, $identifier->toQuery());
+        $data = $json['data'] ?? null;
+
+        if (!is_array($data) || $data === []) {
             return null;
-        }    
+        }
 
+        return $this->mapper->companyMap($identifier, $data);
+    }
 
-        return new CompanyDto(
-            inn: $inn,
-            ogrn: '1237700000010',
-            fullName: 'ООО «Тестовая компания»',
-            status: 'Действующая',
-            legalAddress: 'г. Москва, ул. Тестовая, д. 1',
-        );
+    public function findFinancesByIdentifier(CompanyIdentifierInterface $identifier): ?FinancesDto {
+
+        $json = $this->client->get('/finances', $identifier->toQuery());
+
+        $data = $json['data'] ?? null;
+
+        if ($json === null || !is_array($data) || $data === []) {
+            return null;
+        }
+
+        return $this->mapper->financesMap($json);
     }
 }

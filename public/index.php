@@ -2,13 +2,11 @@
 
 declare(strict_types=1);
 
-use CompanyInfo\Presentation\CompanyController;
-use CompanyInfo\Application\CompanyService;
-use CompanyInfo\Infrastructure\Checko\CheckoProvider;
+use CompanyInfo\Infrastructure\Config\EnvLoader;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 
+EnvLoader::load(dirname(__DIR__) . '/.env');
 
-$checkoProvider = new CheckoProvider();
-$companyService = new CompanyService($checkoProvider);
-$companyController = new CompanyController($companyService);
+$app = require dirname(__DIR__) . '/config/app.php';
+$app->run();
